@@ -3,22 +3,7 @@ import {
   Part,
 } from "@google/generative-ai";
 
-const ENHANCEMENT_PROMPT = `You are an expert image enhancement AI. Your task is to enhance the provided image to the highest possible quality.
-
-Apply the following enhancements:
-- Upscale and maximize resolution to 4K quality
-- Reduce noise, grain, and artifacts
-- Sharpen fine details and edges
-- Restore accurate, vibrant colors and improve dynamic range
-- Improve overall clarity and definition
-
-Critical rules:
-- Preserve the original content, subjects, and composition exactly
-- Do not add, remove, or change any subjects or objects
-- Do not apply artistic filters or stylistic changes
-- Output must be a photorealistic, high-fidelity version of the original image
-
-Return only the enhanced image with no additional commentary.`;
+const ENHANCEMENT_PROMPT = `Enhance the image to true photorealistic realism while fully preserving composition, proportions, identity, and emotion. No beautification, stylization, or facial changes. Add natural imperfections: subtle asymmetry, uneven eyes/brows/lips, realistic skin texture with pores, fine lines, tiny blemishes, mild discoloration, uneven tones, and natural micro-shadows.No smooth or plastic skin. Improve clarity and depth without over-sharpening. Enhance micro-details: hair strands, fabric fibers, wrinkles, dust, wear, fingerprints, reflections. Use natural real-world lighting with imperfect shadows and soft highlights. Ultra-high-resolution, clean upscale, authentic photographic look.`;
 
 export interface EnhanceImageInput {
   base64Data: string;
