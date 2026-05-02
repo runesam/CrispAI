@@ -1,13 +1,13 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
-import { Download, AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useRef, useCallback, useEffect } from "react";
+import { Download, AlertCircle, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 
 export interface ResultData {
   index: number;
   name: string;
-  originalPreview: string; // base64 data URL
-  enhanced?: string;       // base64 raw (no prefix)
+  originalPreview: string;
+  enhanced?: string;
   mimeType?: string;
   error?: string;
   status: "processing" | "done" | "error";
@@ -17,10 +17,122 @@ interface ResultCardProps {
   result: ResultData;
 }
 
+const STAGES = [
+  { label: "Analyzing image",      until: 12 },
+  { label: "Enhancing details",    until: 28 },
+  { label: "Upscaling to 4K",      until: 45 },
+  { label: "Restoring textures",   until: 62 },
+  { label: "Finalizing output",    until: 80 },
+  { label: "Almost done",          until: 95 },
+];
+
+function ProcessingCard({ name, originalPreview }: { name: string; originalPreview: string }) {
+  const [elapsed, setElapsed] = useState(0);
+  // Progress eases toward 95% max - real completion snaps to 100 on done
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const start = Date.now();
+    const tick = setInterval(() => {
+      const secs = (Date.now() - start) / 1000;
+      setElapsed(Math.floor(secs));
+      // Ease progress: fast early, slows after 60s, caps at 95
+      const p = Math.min(95, (secs / (secs + 18)) * 100);
+      setProgress(p);
+    }, 250);
+    return () => clearInterval(tick);
+  }, []);
+
+  const stage = STAGES.find((s) => progress < s.until) ?? STAGES[STAGES.length - 1];
+  const mins = Math.floor(elapsed / 60);
+  const secs = elapsed % 60;
+  const elapsedLabel = mins > 0
+    ? `${mins}m ${secs.toString().padStart(2, "0")}s`
+    : `${secs}s`;
+
+  return (
+    <div className="rounded-2xl border border-slate-700 bg-slate-800 overflow-hidden flex flex-col">
+      {/* Image area with overlay */}
+      <div className="relative overflow-hidden" style={{ aspectRatio: "4/3" }}>
+        {/* Original image - dimmed */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={originalPreview}
+          alt={name}
+          className="absolute inset-0 w-full h-full object-cover"
+          style={{ filter: "brightness(0.35) blur(1px)" }}
+        />
+
+        {/* Center processing indicator */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6">
+          {/* Spinning icon */}
+          <div className="relative flex items-center justify-center w-14 h-14 rounded-full bg-cyan-500/10 border border-cyan-500/30">
+            <Sparkles className="w-6 h-6 text-cyan-400" />
+            {/* Spinning ring */}
+            <svg
+              className="absolute inset-0 w-14 h-14 -rotate-90"
+              viewBox="0 0 56 56"
+              style={{ animation: "spin 2s linear infinite" }}
+            >
+              <circle
+                cx="28" cy="28" r="24"
+                fill="none"
+                stroke="rgba(0,255,255,0.15)"
+                strokeWidth="2"
+              />
+              <circle
+                cx="28" cy="28" r="24"
+                fill="none"
+                stroke="rgba(0,255,255,0.7)"
+                strokeWidth="2"
+                strokeDasharray={`${2 * Math.PI * 24 * (progress / 100)} ${2 * Math.PI * 24}`}
+                strokeLinecap="round"
+                style={{ transition: "stroke-dasharray 0.5s ease" }}
+              />
+            </svg>
+          </div>
+
+          {/* Stage label */}
+          <p className="text-sm font-semibold text-cyan-300 font-heading tracking-wide">
+            {stage.label}...
+          </p>
+
+          {/* Elapsed time */}
+          <p className="text-xs text-slate-400 tabular-nums">{elapsedLabel} elapsed</p>
+        </div>
+
+        {/* File name badge */}
+        <span className="absolute bottom-2 left-2 right-2 rounded-md bg-black/60 px-2 py-1 text-xs text-slate-400 truncate text-center pointer-events-none">
+          {name}
+        </span>
+      </div>
+
+      {/* Progress bar */}
+      <div className="px-4 py-3 space-y-1.5 border-t border-slate-700">
+        <div className="flex justify-between items-center">
+          <span className="text-xs text-slate-400">{stage.label}</span>
+          <span className="text-xs text-cyan-400 tabular-nums font-medium">
+            {Math.round(progress)}%
+          </span>
+        </div>
+        <div className="h-1.5 w-full rounded-full bg-slate-700 overflow-hidden">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-green-400"
+            style={{
+              width: `${progress}%`,
+              transition: "width 0.5s ease",
+              boxShadow: "0 0 8px rgba(0,255,255,0.5)",
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ResultCard({ result }: ResultCardProps) {
   const { name, originalPreview, enhanced, mimeType, error, status } = result;
 
-  // Slider position (0-100%)
   const [sliderPos, setSliderPos] = useState(50);
   const containerRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -36,18 +148,10 @@ export default function ResultCard({ result }: ResultCardProps) {
     setSliderPos(Math.max(2, Math.min(98, pos)));
   }, []);
 
-  const onMouseDown = (e: React.MouseEvent) => {
-    dragging.current = true;
-    updateSlider(e.clientX);
-  };
-  const onMouseMove = (e: React.MouseEvent) => {
-    if (dragging.current) updateSlider(e.clientX);
-  };
+  const onMouseDown = (e: React.MouseEvent) => { dragging.current = true; updateSlider(e.clientX); };
+  const onMouseMove = (e: React.MouseEvent) => { if (dragging.current) updateSlider(e.clientX); };
   const onMouseUp = () => { dragging.current = false; };
-
-  const onTouchMove = (e: React.TouchEvent) => {
-    updateSlider(e.touches[0].clientX);
-  };
+  const onTouchMove = (e: React.TouchEvent) => { updateSlider(e.touches[0].clientX); };
 
   const handleDownload = () => {
     if (!enhancedSrc) return;
@@ -59,38 +163,36 @@ export default function ResultCard({ result }: ResultCardProps) {
     a.click();
   };
 
-  // --- Loading skeleton ---
   if (status === "processing") {
-    return (
-      <div className="rounded-2xl border border-slate-700 bg-slate-800 overflow-hidden">
-        <div className="shimmer h-64 w-full" />
-        <div className="p-4 space-y-2">
-          <div className="shimmer h-4 w-3/4 rounded" />
-          <div className="shimmer h-4 w-1/2 rounded" />
-        </div>
-      </div>
-    );
+    return <ProcessingCard name={name} originalPreview={originalPreview} />;
   }
 
-  // --- Error state ---
   if (status === "error") {
     return (
       <div className="rounded-2xl border border-red-900/50 bg-red-950/20 overflow-hidden">
-        <div className="flex flex-col items-center justify-center h-48 gap-3 px-4 text-center">
-          <AlertCircle className="w-8 h-8 text-red-400" />
-          <div>
-            <p className="text-sm font-semibold text-red-300">{name}</p>
-            <p className="mt-1 text-xs text-red-400">{error ?? "Enhancement failed"}</p>
+        <div className="relative overflow-hidden" style={{ aspectRatio: "4/3" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={originalPreview}
+            alt={name}
+            className="absolute inset-0 w-full h-full object-cover"
+            style={{ filter: "brightness(0.3) grayscale(1)" }}
+          />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center">
+            <AlertCircle className="w-8 h-8 text-red-400" />
+            <p className="text-sm font-semibold text-red-300">{error ?? "Enhancement failed"}</p>
           </div>
+        </div>
+        <div className="px-4 py-3 border-t border-red-900/30">
+          <p className="text-xs text-red-400 truncate">{name}</p>
         </div>
       </div>
     );
   }
 
-  // --- Success state: before/after slider ---
+  // --- Success: before/after slider ---
   return (
     <div className="rounded-2xl border border-slate-700 bg-slate-800 overflow-hidden flex flex-col">
-      {/* Compare slider */}
       <div
         ref={containerRef}
         className="relative select-none overflow-hidden"
@@ -102,7 +204,7 @@ export default function ResultCard({ result }: ResultCardProps) {
         onTouchMove={onTouchMove}
         aria-label="Before and after comparison slider"
       >
-        {/* Enhanced image (full width, behind) */}
+        {/* Enhanced (behind) */}
         {enhancedSrc && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -112,7 +214,7 @@ export default function ResultCard({ result }: ResultCardProps) {
           />
         )}
 
-        {/* Original image (clipped to left of slider) */}
+        {/* Original (clipped left) */}
         <div
           className="absolute inset-0 overflow-hidden pointer-events-none"
           style={{ width: `${sliderPos}%` }}
@@ -126,12 +228,11 @@ export default function ResultCard({ result }: ResultCardProps) {
           />
         </div>
 
-        {/* Slider divider line */}
+        {/* Divider + handle */}
         <div
           className="absolute top-0 bottom-0 w-0.5 bg-white/90 pointer-events-none"
           style={{ left: `${sliderPos}%` }}
         >
-          {/* Handle */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center w-8 h-8 rounded-full bg-white shadow-lg">
             <ChevronLeft className="w-3 h-3 text-slate-700 -mr-0.5" />
             <ChevronRight className="w-3 h-3 text-slate-700 -ml-0.5" />
@@ -149,9 +250,7 @@ export default function ResultCard({ result }: ResultCardProps) {
 
       {/* Footer */}
       <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-slate-700">
-        <p className="text-sm text-slate-400 truncate" title={name}>
-          {name}
-        </p>
+        <p className="text-sm text-slate-400 truncate" title={name}>{name}</p>
         <button
           onClick={handleDownload}
           aria-label={`Download enhanced ${name}`}
