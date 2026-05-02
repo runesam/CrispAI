@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
-import Image from "next/image";
 import { Download, AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
 
 export interface ResultData {
@@ -105,12 +104,11 @@ export default function ResultCard({ result }: ResultCardProps) {
       >
         {/* Enhanced image (full width, behind) */}
         {enhancedSrc && (
-          <Image
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
             src={enhancedSrc}
             alt={`Enhanced ${name}`}
-            fill
-            className="object-cover pointer-events-none"
-            sizes="(max-width: 768px) 100vw, 50vw"
+            className="absolute inset-0 w-full h-full object-cover pointer-events-none"
           />
         )}
 
@@ -119,13 +117,12 @@ export default function ResultCard({ result }: ResultCardProps) {
           className="absolute inset-0 overflow-hidden pointer-events-none"
           style={{ width: `${sliderPos}%` }}
         >
-          <Image
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
             src={originalPreview}
             alt={`Original ${name}`}
-            fill
-            className="object-cover"
-            sizes="(max-width: 768px) 100vw, 50vw"
-            style={{ width: `${100 / (sliderPos / 100)}%`, maxWidth: "none" }}
+            className="absolute inset-0 w-full h-full object-cover"
+            style={{ width: `${(100 / sliderPos) * 100}%`, maxWidth: "none" }}
           />
         </div>
 

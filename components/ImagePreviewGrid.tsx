@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { X } from "lucide-react";
 
 interface ImagePreviewGridProps {
@@ -35,12 +34,11 @@ export default function ImagePreviewGrid({
             className="group relative rounded-xl overflow-hidden border border-slate-700 bg-slate-800 aspect-square"
           >
             {previews[i] && (
-              <Image
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
                 src={previews[i]}
                 alt={file.name}
-                fill
-                className="object-cover"
-                sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 20vw"
+                className="absolute inset-0 w-full h-full object-cover"
               />
             )}
 
