@@ -26,7 +26,7 @@ export async function enhanceImage(
   const genAI = new GoogleGenerativeAI(apiKey);
 
   const model = genAI.getGenerativeModel({
-    model: "gemini-2.5-flash-image",
+    model: "gemini-3.1-flash-image-preview",
     generationConfig: {
       // @ts-expect-error - responseModalities is supported but not yet typed
       responseModalities: ["image", "text"],
@@ -40,7 +40,13 @@ export async function enhanceImage(
     },
   };
 
-  const result = await model.generateContent([ENHANCEMENT_PROMPT, imagePart]);
+  let result;
+  try {
+    result = await model.generateContent([ENHANCEMENT_PROMPT, imagePart]);
+  } catch (err) {
+    console.error("[Gemini RAW ERROR]", JSON.stringify(err, null, 2));
+    throw err;
+  }
   const response = result.response;
 
   for (const candidate of response.candidates ?? []) {
