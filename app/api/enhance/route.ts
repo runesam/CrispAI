@@ -5,6 +5,22 @@ const MAX_FILES = 5;
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
+function friendlyError(raw: string): string {
+  if (raw.includes("429") || raw.includes("Too Many Requests") || raw.includes("prepayment credits")) {
+    return "API quota exceeded. Please top up your Gemini API credits at aistudio.google.com and try again.";
+  }
+  if (raw.includes("403") || raw.includes("API_KEY_INVALID") || raw.includes("Permission denied")) {
+    return "Invalid or missing Gemini API key. Please check your server configuration.";
+  }
+  if (raw.includes("500") || raw.includes("Internal")) {
+    return "Gemini service error. Please try again in a moment.";
+  }
+  if (raw.includes("did not return an enhanced image")) {
+    return "Gemini processed the image but returned no output. Try a different image or format.";
+  }
+  return "Enhancement failed. Please try again.";
+}
+
 export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
@@ -63,7 +79,8 @@ export async function POST(req: NextRequest) {
           mimeType: result.mimeType,
         });
       } catch (err) {
-        const message = err instanceof Error ? err.message : "Enhancement failed";
+        const raw = err instanceof Error ? err.message : "Enhancement failed";
+        const message = friendlyError(raw);
         results.push({ index: i, name: file.name, error: message });
       }
     }
