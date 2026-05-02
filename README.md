@@ -25,6 +25,23 @@ ultra-high-resolution results - powered by Google Gemini.
 
 <br />
 
+### Screenshots
+
+<table>
+  <tr>
+    <td align="center">
+      <img src="public/screenshot-upload.png" alt="CrispAI - Upload screen" width="480" />
+      <br /><sub>Upload screen - drag & drop up to 5 images</sub>
+    </td>
+    <td align="center">
+      <img src="public/screenshot-processing.png" alt="CrispAI - Processing state" width="480" />
+      <br /><sub>Processing state - live progress with original image preview</sub>
+    </td>
+  </tr>
+</table>
+
+<br />
+
 </div>
 
 ---
